@@ -103,7 +103,7 @@ class DB:
             '''NCOLUMNS - Number of columns in a run
             NCOLUMNS(r) returns the number of columns in the given run.
             We use the config.py file to get this information.'''
-            return config.ncolums(r)
+            return config.ncolumns(r)
 
         def nrows(self, r):
             '''NROWS - Number of rows in a run
