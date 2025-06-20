@@ -28,7 +28,7 @@ import factory
 
 SHOW = False
 
-nthreads = 122
+nthreads = 12
 
 if SHOW:
     nthreads = 1
