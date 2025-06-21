@@ -20,13 +20,17 @@ import sys
 import traceback
 
 import swiftir
-import qplot as qp
+
 import numpy as np
 
 import rawimage
 import factory
 
 SHOW = False
+
+if SHOW:
+    import qplot as qp
+
 
 nthreads = 12
 

@@ -7,7 +7,6 @@ import sys
 import os
 import numpy as np
 import rawimage
-import qplot as qp
 import factory
 import cv2
 import config
@@ -73,11 +72,11 @@ def renderslice(r, s):
             img[yb+y0:yb+y1, xb+x0:xb+x1] = imm[y0:y1,x0:x1]
     return img
 
-'''
-img = renderslice(5, 0)
-qp.figure('/tmp/s1', img.shape[1]//200, img.shape[0]//200)
-qp.imsc(img)
-'''
+if False:
+    import qplot as qp
+    img = renderslice(5, 0)
+    qp.figure('/tmp/s1', img.shape[1]//200, img.shape[0]//200)
+    qp.imsc(img)
 
 def perhapsrender(r, s):
     ofn = f'{config.root}/slicesq25/R{r}S{s}.jpg'

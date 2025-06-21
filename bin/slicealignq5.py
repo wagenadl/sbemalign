@@ -19,7 +19,6 @@ import sys
 import traceback
 
 import swiftir
-import qplot as qp
 import numpy as np
 
 import rawimage

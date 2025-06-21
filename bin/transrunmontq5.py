@@ -6,7 +6,6 @@ import sys
 import traceback
 
 import rawimage
-import qplot as qp
 import numpy as np
 import swiftir
 import factory
@@ -24,6 +23,10 @@ X = Y = 684 # Size of tile
 IX = IY = 5
 PICTURES = False
 nthreads = 12
+
+if PICTURES:
+    import qplot as qp
+
 
 def maketable():
     db.exe(f'''create table if not exists {outtbl} (

@@ -6,15 +6,18 @@ import sys
 import traceback
 import config
 import rawimage
-import qplot as qp
 import numpy as np
-import swiftir
+import spectralign.funcs as swiftir
 import factory
 
 outtbl = 'interrunq25'
 
 nthreads = 6
 PICTURES = False
+
+if PICTURES:
+    import qplot as qp
+
 
 db = aligndb.DB()
 ri = db.runinfo()
