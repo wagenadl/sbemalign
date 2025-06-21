@@ -18,7 +18,7 @@ import time
 import sys
 import traceback
 
-import swiftir
+import  spectralign.funcs as swiftir
 import numpy as np
 
 import rawimage

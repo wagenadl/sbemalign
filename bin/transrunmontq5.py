@@ -7,7 +7,7 @@ import traceback
 
 import rawimage
 import numpy as np
-import swiftir
+import spectralign.funcs as swiftir
 import factory
 
 db = aligndb.DB()
