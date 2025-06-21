@@ -310,7 +310,7 @@ def interpolatedshifts(r, m, s, xx, yy):
     return dx, dy
 
 if __name__=='__main__':
-    import pyqplot as qp
+    import qplot as qp
     r = 3
     m = 2
     s = 50

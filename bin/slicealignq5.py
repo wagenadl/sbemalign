@@ -19,7 +19,7 @@ import sys
 import traceback
 
 import swiftir
-import pyqplot as qp
+import qplot as qp
 import numpy as np
 
 import rawimage

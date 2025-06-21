@@ -198,7 +198,7 @@ def copyWithMask(mdl, img, msk, x0, y0):
 
 if __name__=='__main__':
     import swiftir
-    import pyqplot as qp
+    import qplot as qp
     ifn = 'test-top-10.jpg'
     img = swiftir.loadImage(ifn)
     # Following points define the perspective transform
