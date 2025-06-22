@@ -1,0 +1,708 @@
+\documentclass[11pt]{article}
+
+\usepackage{mathpazo}
+\usepackage[font=small,labelfont=bf]{caption}
+\setcounter{secnumdepth}{4}
+\usepackage[letterpaper,width=6.5in,height=9in]{geometry}
+\usepackage{gensymb}
+\usepackage{color}
+\usepackage{natbib}
+\usepackage{amsmath}
+\bibliographystyle{dw}
+%\bibliographystyle{plain}
+\usepackage[colorlinks,citecolor=black, linkcolor=black,urlcolor=black]{hyperref}
+\usepackage[symbol]{footmisc}
+\usepackage{graphicx}
+\frenchspacing
+\linespread{1.25}
+\usepackage{titlesec}
+\renewcommand{\topfraction}{.99}
+\renewcommand{\bottomfraction}{.99}
+\renewcommand{\floatpagefraction}{.98}
+\renewcommand{\textfraction}{.01}
+\titlespacing{\paragraph}{0pt}{*3.5}{1em}
+\usepackage[english]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage[utf8]{inputenc}
+\usepackage{boxedminipage}
+\usepackage{enumitem}
+\usepackage{newfloat}
+\def\literal#1{{\sf #1}}
+\def\filename#1{``\literal{#1}''}
+\def\table#1{``\literal{#1}''}
+\def\var#1{{\rm\emph{#1}}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\fig#1{Fig.~\ref{#1}}
+\newsavebox{\tempbox}
+\def\lowbox#1{\sbox{\tempbox}{#1}\raisebox{-\ht\tempbox}[0pt][\ht\tempbox]{\usebox{\tempbox}}}
+
+\def\panel#1#2#3#4{\lowbox{\lower#4\hbox{\bf #1}}\lowbox{\mbox{}\kern#3\includegraphics{#2}}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+\section{Summary}
+We present a method for automatically aligning tiles from a large-scale
+3D image stack. Although initially conceived for serial blockface
+electron microscopy, the method is equally applicable to FIB-SEM as
+well as confocal microscopy. In the latter domain, extension to 4D
+imaging should be straightforward. 
+
+Fundamentally, the method comprises these steps: (1) determine desired
+matching between overlapping subregions of adjacent tiles using
+SWIFT-IR [REF]; (2) rigidly place tiles in their optimal position within
+subvolumes; (3) allow elastic distortion to improve local
+alignment; (4) interpolate placement results between subvolumes.
+
+We have used this method to align a 22 teravoxel volume of leech
+anatomy data [REF] running on a desktop PC with a 50-TB RAID array. An
+important limitation of the method is that it may not work as well in
+the presence of extreme distortion, such as forms of serial-section
+electron microscopy where individual sections are heavily deformed.
+
+\section{Our data set}
+
+Our data set comprised approximately 10,000 slices, imaged in just
+over 60 separate ``runs.'' To accommodate the natural shape of the
+sample, runs toward the top and bottom of the sample employed a
+smaller grid of images than those nearer the middle. Grid sizes ranged
+from \mbox{$2\times1$} to \mbox{$7\times2$} images. Image tiles were
+$17,100 \times 17,100$ pixels. Our method allows deep-subpixel
+alignment accuracy, so to reduce processing time we scaled down the
+tiles 5$\times$ (to \mbox{$3420 \times 3420$} pixels), after preliminary
+investigation revealed that this did not significantly reduce
+alignment accuracy. Final image volume reconstruction was done at
+1$\times$ scale.
+
+\section{Alignment procedure}
+
+\subsection{Organization of the data set}
+
+The data within a run comprised $M$ ``montages,'' arranged in an $R
+\times C$ grid of rows and columns horizontally with 10\%
+overlap. Viewed in the orthogonal dimension, a run comprised $S$
+slices (\fig{geometry}a). The entire image set comprised multiple runs
+which each had different numbers of montages but were acquired such
+that the space between the last slice of one run and the first slice
+of the next run was the same as the space between slices within runs
+(\fig{geometry}d).
+
+\subsection{Local matching}
+
+Within each montage, each tile was subdivided into a \mbox{$5 \times 5$} array of
+patches, and the alignment was calculated between homologous patches
+of vertically adjacent tiles (\fig{geometry}b). Within each slice,
+the area of overlap between horizontally adjacent tiles was split into
+5 narrower subtiles, and alignment was calculated pairwise between
+these (\fig{geometry}c).
+
+\begin{figure}
+  \begin{centering}
+    \includegraphics[scale=.9]{geometry}
+    
+  \end{centering}
+  %\panel{a}{geometry-run.pdf}{-5pt}{15pt}\kern15pt
+  %\panel{c}{geometry-montage.pdf}{-5pt}{15pt}
+  
+  %\panel{b}{geometry-runs.pdf}{-5pt}{15pt}\kern15pt
+  %\panel{d}{geometry-slice1.pdf}{-15pt}{20pt}
+  \caption{Geometry}\label{geometry}
+\end{figure}
+
+The ``SWIFT-IR'' alignment procedure [REF] is described in more detail
+below. The end result is a collection of pixel positions
+$\{\mathbf{x}_i\} \equiv \{(x_i, y_i)\}$ in one tile $T$ and a matching
+collection of pixel positions $\{\mathbf{x'}_i\}$ in another tile $T'$
+that are deemed to represent the same xy-location in the original
+sample.
+
+\subsection{Rigid alignment of a pair of tiles}
+
+To position two tiles $T$ and $T'$ relative to each other in model
+space, we want to position them at locations $\mathbf{X}$ and
+$\mathbf{X'}$ that minimize the error function:
+\[ E_{\textrm{\scriptsize rigid}} = \sum_i \left\|
+  (\mathbf{X} + \mathbf{x}_i)
+  -   (\mathbf{X'} + \mathbf{x'}_i) \right\|^2,
+\]
+that is to say, we aim to minimize the distances between the
+locations in model space of the features from tile $T$ and the matched
+features from tile $T'$.
+
+As written, this underdefines the optimization problem, so we add a
+term
+\[ E_{\textrm{\scriptsize fix}} = \epsilon \|\mathbf{X}\|^2 +
+  \epsilon \|\mathbf{X'}\|^2,
+\]
+where $\epsilon$ is a small positive number. This ensures that the
+center-of-mass location of the tiles in model space is zero.
+Because $E$ is a quadratic expression in $\mathbf{X}$ and
+$\mathbf{X'}$, the optimization can now be solved analytically with
+linear least squares.
+
+\subsubsection{Aligning tiles within a montage}\label{sec:intramont}
+
+We can apply this technique to all the tiles within a montage as
+follows. Let $\{\mathbf{x}^s_i\}$ be a collection of pixel
+positions in slice $s$ that have been matched with pixel positions
+$\{\mathbf{x'}^s_i\}$ in slice $s+1$. (Compare \fig{geometry}b.) Then,
+if we are only concerned about this montage in isolation, we can place
+the constituent tiles at locations $\mathbf{X}_s$ that minimize:
+\[ E_{\textrm{\scriptsize rigid}}^{\textrm{\scriptsize montage}}
+= \sum_s \sum_i \left\|
+  \left(\mathbf{X}_s + \mathbf{x}^s_i\right)
+  -   \left(\mathbf{X}_{s+1} + \mathbf{x'}^s_i\right) \right\|^2,
+  \]
+  where the sums are over the slices and over the matched points
+  within those slices.
+As before, a term
+\[ E_{\textrm{\scriptsize fix}}^{\textrm{\scriptsize montage}}
+= \epsilon \sum_s \|\mathbf{X}_s\|^2
+\]
+should be added for uniqueness. The error function remains quadratic
+in the $\mathbf{X}_s$ and can therefore be minimized using linear
+least squares. The computational cost of the procedure is reduced
+because there is no mixing of x- and y-coordinates in the terms
+that make up the error function and because the matrix that must be
+inverted to obtain the solution is very sparse.
+
+% It is instructive to consider the solution in
+% detail. Since there is no mixing of x- and y-coordinates in the terms
+% that make up the error function, we can proceed by defining vectors
+% $\vec X$ and $\vec Y$ that comprise, respectively, the x-components
+% and the y-components of all the $\mathbf{X}_s$. Minimization of the
+% x-terms of the error function is obtained if $\vec X$ is the solution
+% of
+% \[ \mathbf{A} \vec X = \vec b, \]
+% where
+% \begin{eqnarray*}
+%   A_{s,s} & = & N_s + N_{s-1} + \epsilon\\
+%   A_{s,s+1} & = & -N_s \\
+%   A_{s,s-1} & = & -N_{s-1} \\
+%   A_{s,s'} & = & 0 \kern2em\textrm{(for $s' < s - 1$ or $s' > s + 1$)} \\
+%   b_s & = & \sum_i (x'^s_i - x^s_i)  -  \sum_j (x'^{s-1}_j - x^{s-1}_j)\\
+% \end{eqnarray*}
+% where $N_s$ is the number of points matched between slice $s$ and
+% slice $s+1$ and the sum is over those points. Solving this equation is
+% practical even for a large number of slices, as the matrix
+% $\mathbf{A}$ is very sparse.
+% 
+% The solution for
+% the y-components is exactly analogous.
+
+
+\subsubsection{Aligning tiles within a slice}\label{sec:intraslice}
+
+In the same fashion, all the tiles within a slice can be aligned.  If
+montages $m$ and $m'$ overlap, let $\{\mathbf{x}^{(m,m')}_i\}$ be the
+collection of pixel positions in montage $m$ that are matched to the
+pixel positions $\{\mathbf{x'}^{(m,m')}_i\}$ in montage $m'$. (Compare
+\fig{geometry}c.) Note that a given montage may have overlap with
+multiple other montages and that the number of matched points does not
+need to be the same in each area of overlap. If all we are concerned
+about is placing these tiles relative to each other, we can place them
+at locations $\mathbf{X}_m$ that minimize:
+\[ E_{\textrm{\scriptsize rigid}}^{\textrm{\scriptsize slice}}
+= \sum_{(m,m')}\sum_i \left\|
+  \left(\mathbf{X}_m + \mathbf{x}^{(m,m')}_i\right)
+  -   \left(\mathbf{X}_{m'} + \mathbf{x'}^{(m,m')}_i\right) \right\|^2,
+\]
+where the outer sum is over pairs of overlapping montages, and a term
+\[ E_{\textrm{\scriptsize fix}}^{\textrm{\scriptsize slice}}
+= \epsilon \sum_m \|\mathbf{X}_m\|^2
+\]
+should again be added for uniqueness. As before, the minimization can
+be performed with linear least squares, separately for the x- and
+y-coordinates, even though the matrix involved may be less sparse,
+depending on the fraction of montage pairs that have spatial overlap.
+
+\subsubsection{Aligning an entire volume of tiles}
+
+The same procedure can be used to rigidly align arbitrary collection
+of tiles, provided that points of overlap connect all the tiles. Note
+that it is not necessary for each tile to have overlap with all the
+others, as long as every tile can be ``reached'' from every other tile
+through a series of tiles that do overlap. We proceed in two steps:
+
+\paragraph{Aligning montages}\label{sec:alignmont}
+
+First, we coarsely align the montages relative to each other following
+the procedure in section \ref{sec:intraslice}, except that point pairs
+$(\mathbf{x}^{(m,m')}_i, \mathbf{x'}^{(m,m')}_i)$ now may originate in
+any slice $s$ within the montage. The resulting positions
+$\mathbf{X}_m$ now no longer represent placement of individual tiles
+in model space, but rather the overall placement of an entire montage.
+
+\paragraph{Aligning individual tiles}\label{sec:aligntiles}
+
+Second, we align the individual tiles. Our aim is to place each tile
+$t$ at an optimal position in model space. (Each tile is of course
+associated with a specific montage $m$ and slice $s$, but for
+compactness of notation we can subsume these indices in a single
+variable $t = (m, s)$.) Since we have already coarsely placed the
+montages, we can write the position of the tile in model space as
+$\mathbf{X}_m + \boldsymbol\xi_t$, where $\mathbf{X}_m$ is the
+position in model space of the montage $m$ that tile $t$ is from and
+$\boldsymbol\xi_t$ is the position of the tile relative to that
+montage.
+
+A pair of tiles $(t, t')$ may have points of overlap whether or not
+they live in the same montage. Our task now is to minimize
+\[
+E^{\textrm{\scriptsize tile}}_{\textrm{\scriptsize rigid}} =
+\sum_{(t,t')}\sum_i \left\|
+  \left(\mathbf{X}_m + \boldsymbol\xi_t + \mathbf{x}^{(t,t')}_i\right)
+  -   \left(\mathbf{X}_{m'} +  \boldsymbol\xi_{t'} + \mathbf{x'}^{(t,t')}_i\right) \right\|^2
+  \]
+over the $\boldsymbol\xi_t$.
+Here, $m$ is always the montage for tile $t$ and $m'$ is the montage
+  for tile $t'$.
+
+For stability, we again add a term
+  \[ E_{\textrm{\scriptsize fix}}^{\textrm{\scriptsize tile}}
+= \epsilon' \sum_t \|\boldsymbol\xi_t\|^2.
+\]
+As always, the minimization can be performed with linear least squares
+and the x- and y-components remain separate.
+
+\subsubsection{Aligning very large collections of tiles}
+
+A moderately sized data set comprising up to a few hundred images could be
+aligned directly in this manner. However, for much larger volumes, the
+number of variables in the least-squares minimization becomes
+unwieldy. In that case, the entire volume can be split into
+subvolumes each comprising, e.g., 200 slices with 50\% overlap between
+adjacent subvolumes. The alignment is first performed within each
+individual subvolume. Then, the final positioning of each tile is the
+weighted average of its position according to the various subvolumes that it is
+part of. The weight accorded to a subvolume is large if the tile lives
+close to the middle of the subvolume, and small if it lives near the
+top or bottom.
+
+\subsection{Elastic deformation}\label{sec:elastic}
+
+To allow modest elastic deformations within tiles, we next consider
+the matching point pairs $\mathbf{x}_i^{(t,t')}$ and
+$\mathbf{x'}_i^{(t,t')}$ individually. According to the rigid
+placement, these points end up in locations $\mathbf{X}_t +
+\mathbf{x}_i^{(t,t')}$ and $\mathbf{X'}_t + \mathbf{x'}_i^{(t,t')}$ in
+model space
+respectively. Ideally, we want matching points to end up in the same
+location, but we also want to limit the scale of local distortion and
+maintain an overall smooth mapping of space. Thus we set out to find a
+set of local displacements that
+minimize an error function
+\[ E_{\textrm{\scriptsize deform}} = E_{\textrm{\scriptsize points}}
++ E_{\textrm{\scriptsize smooth}}
++ E^{\textrm{\scriptsize deform}}_{\textrm{\scriptsize fix}}.
+\]
+Here,
+\[ E_{\textrm{\scriptsize points}}
+=
+\sum_{(t,t')}\sum_i \left\|\left(\mathbf{X}_m + \boldsymbol\xi_t
+                            + \boldsymbol\delta^{(t,t')}_i + \mathbf{x}^{(t,t')}_i\right)
+                        - \left(\mathbf{X}_{m'} + \boldsymbol\xi_{t'}
+                            + \boldsymbol\delta'^{(t,t')}_i + \mathbf{x'}^{(t,t')}_i\right)
+                            \right\|^2,
+\]
+where all the symbols are from section \ref{sec:aligntiles}, except
+the $\boldsymbol\delta$'s which are the displacement variables to optimize.
+
+If this were the only term in the error function, the optimum would
+straightforwardly place $\mathbf{x}^{(t,t')}_i$ and
+$\mathbf{x'}^{(t,t')}_i$ on the exact same location of model space
+without regard for smoothness of mapping. This would not result in
+appropriate blending between images. To enforce smoothness, we add a term
+\[ E_{\textrm{\scriptsize smooth}}
+= \sum_{(t,t')}\sum_i\sum_j \, f\!\left(\left\|\mathbf{x}^{(t,t')}_i -
+\mathbf{x}^{(t,t')}_j\right\|\right)\,
+\left\|\boldsymbol\delta^{(t,t')}_i -
+\boldsymbol\delta^{(t,t')}_j\right\|^2
++ %\kern1em + \kern1em
+\left(\textrm{analogous terms with
+  $\boldsymbol\delta'$ and $\mathbf{x}'$}\right).
+\]
+Here, $f(x)$ is a distance weighting function that penalizes large
+differences in $\boldsymbol\delta$'s for points that are near each
+other. We use
+\[
+f(x) = \frac{\alpha}{1 + x^2 / x_0^2}
+\]
+where $x_0 = 684$ pixels and $\alpha = 10$ sets the strength of the smoothing.
+
+Finally,
+\[
+E^{\textrm{\scriptsize deform}}_{\textrm{\scriptsize fix}} =
+\epsilon \sum_t\sum_i
+\left(
+\left\|\boldsymbol\delta^{(t,t')}_i\right\|^2
++ \left\|\boldsymbol\delta'^{(t,t')}_i\right\|^2
+\right)
+\]
+is added as before to ensure the solution stays centered around zero.
+
+Despite the fact that $f(x)$ depends on the Euclidean distance between
+matching points in their respective tiles, the optimization can still
+be performed separately for the x- and y-components of the
+$\boldsymbol\delta$'s. However, as written, the equation is not
+particularly sparse. To avoid overly dense matrices, we may choose to
+keep only the nearest several neighbors $\mathbf{x}_j$ for each $\mathbf{x}_i$ in
+calculating $E_{\textrm{\scriptsize smooth}}$.
+
+The overall result is a nonparametric smooth deformation of the
+projection of each tile into model space to compensate for minor
+distortions that occurred during the imaging process.
+
+\subsection{Step-by-step alignment procedure}\label{sec:steps}
+
+The entire procedure is visualized in \fig{flowchart}. This section will detail each of the steps in the figure in turn.
+
+\begin{figure}
+  \begin{centering}
+    \includegraphics[scale=0.7]{flowchart.pdf}
+
+  \end{centering}
+  \caption{Flowchart of alignment procedure}\label{flowchart}
+\end{figure}
+
+\paragraph*{1. Raw images} We started out with raw data directly from the
+electron microscope. In our case, they were stored on
+disk as \mbox{$17,100\times17,100$}-pixel TIFF files and organized
+hierarchically by run and montage. We had 61 runs comprising 9604
+slices totaling 78083 images, for a total of $22.8 \times 10^{12}$ pixels.
+
+\paragraph*{2. Reduced-resolution tiles} We began by downscaling all of
+our images 5-fold. Because our algorithm uses spectral methods rather
+than relying on small features, it is capable of extracting deep
+sub-pixel alignment resolution, so working on reduced-resolution images
+typically does not reduce ultimate alignment quality.  This step is optional,
+but strongly recommended to reduce processing time.  Regardless, the
+final image reconstruction is done at full resolution.
+
+\paragraph*{3. Matches between overlapping tiles within each slice}
+This step treats each slice $s$ within a run $r$ independently. As
+indicated in \fig{geometry}a, the individual images within a slice
+overlapped 10\%. For any pair of montages $m$ and $m'$ with
+overlap, we defined 5 rectangles of \mbox{$684\times342$} pixels within the
+area of overlap, as in \fig{geometry}c. We used SWIFT-IR to find the
+relative x- and y- shift between corresponding rectangles.
+
+\paragraph*{4. Matches between z-adjacent tiles with each montage}
+This step treats each montage $m$ within a run $r$ independently. As
+indicated in \fig{geometry}b, we defined 25 rectangles of
+\mbox{$684\times684$} pixels within each pair of z-adjacent
+tiles. Pairwise x- and y- shifts were obtained using SWIFT-IR.
+
+\paragraph*{5. Relative positions of tiles within first and last
+  slices of run} Although it is too early to resolve the entire
+volume, we apply the procedure of section \ref{sec:intraslice} to
+the first and last slices of each run, in preparation for finding
+matching points between runs.
+
+\paragraph*{6. Low-resolution slices} A preliminary version of the
+first and last slices (only) within each run are rendered at
+\mbox{$1:25$} scale.
+
+\paragraph*{7. Coarse matches between slices across runs} The number of
+montages is not conserved between runs and there may be substantial
+shifts between the centering of slices between runs. To
+accommodate this, we use the coarse overview created in step 6 to find
+a first estimate of the overall x- and y-shifts between adjacent runs
+based on a \mbox{$512 \times 1024$}--pixel region in the center of the
+\mbox{$1:25$}--scale images of the last slice in one run and the first
+slice in the next.
+
+\paragraph*{8. Matches between z-adjacent tiles across runs} Based on
+the coarse displacements calculated in step 7, we can now extract
+putatively corresponding rectangles from the \mbox{$1:25$}--scale
+images and obtain a grid of x- and y-shifts between the bottom tile of
+each montage in one run and the top tile of one or more montages in
+the next run. (As indicated in \fig{geometry}d, a given montage in one
+run may partially overlap with several montages in the next.) As in
+step 5, we extract \mbox{$684\times684$}--pixel rectangles to estimate
+the shifts.
+
+\paragraph*{9. Positions of montages within each subvolume} For the
+next several steps, we operate within partially overlapping subvolumes
+of 200 slices each. Here, we first use the shifts computed between
+overlapping montages within runs (step 3) and between runs (step 8) to
+obtain overall positions of each montage within the subvolume in
+modeling space. As indicated in section~\ref{sec:alignmont}, we are
+not yet concerned with individual tiles, but rather as entire montages
+as singular entities.
+
+\paragraph*{10. Positions of tiles within subvolumes} We next apply
+the procedure of section~\ref{sec:aligntiles} to optimize the position
+of the individual tiles relative to their containing montages, still
+within the context of a 200-slice subvolume.
+
+\paragraph*{11. Displacement of key points relative to tile position
+  within subvolume} Having completed rigid positioning of all the
+tiles in the subvolume, we now set out to relax the rigid
+constraints. We combine all the matching point pairs from previous steps (i.e., step
+3, step 4, and step 8) into the equations of section~\ref{sec:elastic}
+to calculate local displacements.
+
+\paragraph*{12. Origin of each subvolume in global model space} For
+any tile that exists in more than one subvolume, we now have multiple
+putative positions in model space. Before rendering the entire volume,
+we must now align the subvolumes with each other. To align a pair of
+subvolumes, we calculate the average x- and y- positions of all the
+tiles that exist in both subvolumes according to each of the
+subvolumes and calculate the displacement. We then shift all the tiles
+in the second subvolume to cancel this displacement.  Because elastic
+deformations (step 11) average to zero within each tile by
+construction, those do not need to be taken into account.
+
+\paragraph*{13. Global bounding box of entire model} The positions of
+each tile within each subvolume, along with the origins of those
+subvolumes are used to calculate the overall bounding box of the
+entire image set.
+
+\paragraph*{14. Full resolution output} A \mbox{$7\times7$} grid of
+points is laid out onto every source tile in the project. Those points
+are mapped into model space by taking the position of the tile in model
+space according to a given subvolume and then adding the interpolated
+output of step 11. This is done for each subvolume that contains the
+tile, and the results are averaged using the distance to the edge of
+the subvolume as a weight. This mesh is used to render the tile onto
+an image that represents the entire slice. No blending between tiles
+is performed as we found that the occasional ghosting that resulted
+was worse than the rare visibility of tile edges.
+
+\paragraph*{15. Pyramid of reduced resolution output tiles}
+Because the output images are so large, it is often attractive to
+access subtiles or reduced-resolution versions. We break up the
+full-resolution image of each slice into \mbox{$512\times512$}--pixel tiles. We also generate \mbox{$512\times512$}--pixel
+tiles at half, quarter, eighth, etc. resolutions. We continued this
+pyramid until the entire lateral extent of the volume fitted within a
+single \mbox{$512\times512$}--pixel tile, which occured at $2^{-8}$ resolution.
+
+\paragraph*{16. Near-isotropic voxel chunks} When interacting with the
+model at highly reduced scale, it may be attractive to reduce the
+z-resolution is well. Since the native z-resolution of our data set
+was 50~nm whereas the native x- and y-resolution was 5.5~nm, we
+produced output imagery at $2\times$ reduced z-resolution and
+$16\times$ reduced x- and y-resolution, as well as at $4\times$
+reduced z-resolution and $32\times$ reduced x- and y-resolution, etc.,
+up to $32\times$ reduced z-resolution at $256\times$ reduced x- and
+y-resolution, at which scale there were four z-levels.
+
+\section{Results}
+
+\section{Conclusion}
+%%%% We are going to need a little figure for each step to show the
+%%%% details. Otherwise, this will not be intelligible.
+
+%%%% In the workflow diagram, I should perhaps distinguish between
+%%%% steps that create matches and steps that create positions even
+%%%% more clearly, e.g., using italics for matches?
+
+%%%% Keep in mind the subtle distinction also between a database table
+%%%% and the algorithm that fills it.
+
+%%%% It is important to point out what steps can run in parallel to
+%%%% each other. I think even (14) can run in parallel to (11), unless
+%%%% (13) messes that up. Check!
+
+%%%% Should I draw a box around (5--8)? Or even relegate (5--7) to an
+%%%% inset? There is a serious oversight in the graph, in that (2)
+%%%% should connect to (6) and to (8), and (1) to (14).
+
+%% \subsubsection{Aligning all tiles in a run}
+%% If a run is small enough, the same principle can be used to align all
+%% the tiles relative to each other. However, when tens or hundreds of
+%% thousands of tiles are involved, this becomes computationally
+%% impractical.
+%% 
+%% \subsubsection{Rigidly aligning montages relative to each other}
+%% 
+%% Instead, within each run, we begin by aligning the tiles within each
+%% montage relative to each other as described. We then combine the
+%% $\mathbf{x}^{(m,m')}_i$ and $\mathbf{x'}^{(m,m')}_i$ across all slices
+%% in the run, and use these to align the montages relative to each
+%% other. (That is, in this second step, a montage is moved as a unit,
+%% and the individual tiles in the montage do not move relative to each other.)
+
+%% \subsubsection{Coarse alignment of runs relative to each other}
+%% We use the technique from the previous section to align the tiles in
+%% the first and last slices of each run and use this to render those
+%% slices at reduced resolution. We then establish collections of matched
+%% pixel positions in the last slice of one run and the first slice of
+%% the next run.
+%% 
+%% \subsubsection{Interim summary}
+%% At this point, we have
+%% \begin{enumerate}
+%%   \item Aligned the tiles within each montage of each run relative to
+%%     each other;
+%%   \item Aligned the montages of each run relative to each other;
+%%   \item Aligned the runs relative to each other.
+%% \end{enumerate}
+%% This constitutes an initial positioning in model space of all the tiles in the
+%% data set.
+%%   
+
+\section*{Appendix: Programs and database tables}
+
+The method was implemented in a collection of Python programs that
+read and write images and that store intermediate results in a
+PostgreSQL database. This appendix provides an overview of the
+codebase and of the database structure by introducing the programs
+that implement each of the steps of \fig{flowchart}.
+
+\paragraph*{1. Raw images} The file \filename{config.py} specifies the names
+on disk of the raw images and can be edited to accommodate any
+irregularities in naming schemes, for instance if some runs are
+stored on different disk volume. It also documents the numbers of
+columns of montages within each run. The number of rows is determined
+algebraically from the number of montages and the number of
+columns. 
+The \filename{config.py} file also specifies the working directory for output
+and intermediate files, as well as the information needed to access
+the database. The program \filename{inferruns.py} scans the source
+tree for raw image files to populate the \table{runs} table with the
+number of slices and montages in each run.
+
+\paragraph*{2. Reduced resolution tiles} The program \filename{produceallq25.py}
+reads the raw images and produces tiles at $1:5$ resolution. Each raw
+image is split into an array of \mbox{$5\times5$} subtiles at the reduced
+resolution. A single overview image at \mbox{$1:25$} resolution is also created
+for each raw image. The program automatically scans for raw images
+that have not yet been processed. Subtiles are saved in
+%
+\begin{quotation}
+  \literal{\var{root}/scaled/Q5/R$r$/M$m$/S$s$.$x$.$y$.tif}
+\end{quotation}
+%
+where \var{root} is the root location specified in \filename{config.py};
+$r$, $m$, $s$ are the run, montage, slice numbers of the raw image;
+and $x$, $y$ are the subtile numbers. Overview images are saved in
+%
+\begin{quotation}
+  {\sf\var{root}/scaled/Q25/R$r$/M$m$/S$s$.tif}
+\end{quotation}
+%
+\paragraph*{3. Matches between overlapping tiles within each slice}
+The program \filename{slicealignq5.py} extracts rectangles as indicated in
+\fig{geometry}c from the reduced-resolution images produced in the
+previous step and calculates the optimal x- and y-shifts. The results
+are stored in a database table called \table{slicealignq5}.
+
+
+\paragraph*{4. Matches between z-adjacent tiles with each montage}
+The program \filename{relmontalignq5.py} extracts rectangles as
+indicated in \fig{geometry}b from the reduced-resolution images
+produced in the previous step and calculates the optimal x- and
+y-shifts. The results are stored in the
+\table{relmontalignq5} table. (For good measure, the program
+\filename{relmontattouchq5.py} does the same thing for the ``edge''
+rectangles indicated in \fig{geometry}c and stores the results in the 
+\table{relmontattouchq5} table. Importantly, this too operates on z-adjacent
+tiles within a montage rather than on tiles within a slice.)
+
+\paragraph*{5. Relative positions of tiles within first and last
+  slices of run} The program \filename{solveq5slice.py} loads optimal
+x- and y- shifts from the  \table{slicealignq5} table, solves for
+optimal tile positions and stores the results in \table{solveq5slice}.
+
+\paragraph*{6. Low-resolution slices} The program
+\filename{renderq25slice.py} uses the \table{solveq5slice} table and
+the overview images produced in step 2 to render a preliminary version
+of the first and last slices of each run. The results are saved in 
+\begin{quotation}
+  {\sf\var{root}/slicesq25/R$r$S$s$.jpg}
+\end{quotation}
+
+\paragraph*{7. Coarse matches between slices across runs} The program
+\filename{interrunq25.py} applies SWIFT-IR to a central subregion of
+the images produced in step 6 and stores the resulting coarse
+inter-run shifts in the \table{interrunq25} table.
+
+\paragraph*{8. Matches between z-adjacent tiles across runs} The
+program \filename{transrunmontq5.py} uses the \table{inter\-runq25}
+table and the \mbox{$1:5$}--scale images produced in step 2. It
+applies SWIFT-IR to \mbox{$684\times684$}--pixel rectangles and stores
+the results in the  \table{transrunmontq5} table.
+
+\paragraph*{9. Positions of montages within each subvolume}  The
+program \filename{solveq5mont.py} uses the \table{slice\-alignq5} and
+\table{transrunmontq5} tables to perform the procedure of
+section~\ref{sec:alignmont}. The results are stored in the
+\table{solveq5mont} table.
+
+\paragraph*{10. Positions of tiles within subvolumes} The
+program \filename{solveq5rigidtile.py} uses the information about
+matching points between z-adjacent tiles within montages from the
+\table{relmontalignq5} and \table{relmontatouchq5} tables (step 4), the
+information about matching points between tiles within slices from the
+\table{slicealignq5} table (step 3), and the information about matching points
+between the bottom tiles in one run and the top tiles in the next from
+the \table{transrunmontq5} table (step 8), along with the overall positions of
+montages from the \table{solveq5mont} table (step 9) to solve for the
+position of individual tiles.  The results are stored in the
+\table{solveq5rigidtile} table.
+
+\paragraph*{11. Displacement of key points relative to tile position
+  within subvolume} The program \filename{solve\-q5elastic.py} uses the
+information about all those same matching points again, along with the
+positions in model space of all of the tiles from the
+\table{solveq5rigidtile} table to solve for optimal local
+displacement under a smoothness constraint. The results are stored in the
+\table{solveq5elastic} table.
+
+\paragraph*{12. Origin of each subvolume in global model space} The
+program \filename{globalshiftq5rigid} fixes the origin of the very
+first subvolume to the origin of model space. It then shifts each
+subsequent subvolume to cancel out any overall x- and y- shifts based
+on the \table{solveq5mont} and \table{solveq5rigidtile} tables. The
+results are stored in the \table{q5global} table.
+
+\paragraph*{13. Global bounding box of entire model}  The
+program \filename{globalshiftq5rigid} from step 12 also calculates the
+global bounding box and stores it in the \table{q5bbox} table.
+
+\paragraph*{14. Full resolution output} The program
+\filename{renderq1.py} takes the original ($1\times$ scale)
+images from the microscope, warps them according to a quadrangle mesh, and
+renders them onto an output image, one slice at a time. The results
+are saved in
+\begin{quotation}
+  \literal{\var{root}/q1pyramid/Z$z_1$/$z_2$/A0/Y$y$/X$x$.jpg}
+\end{quotation}
+where $z_1$ is the slice number divided by 100 and $z_2$ is the
+remainder of the slice number after division by 100. Because the aligned
+images are so large, they are saved as \mbox{$512\times512$}--pixel
+tiles. The $y$ and $x$ in the file name represent subtile indices in the
+y- and x-directions. If a tile contains no data (has no overlap
+with the model), the corresponding file is not created.
+
+\paragraph*{15. Pyramid of reduced resolution output tiles}
+The program
+\filename{renderq1.py} also generates
+tiles at reduced resolution and saves those in 
+\begin{quotation}
+  \literal{\var{root}/q1pyramid/Z$z_1$/$z_2$/A$a$/Y$y$/X$x$.jpg}
+\end{quotation}
+where $a$ represents the $^2\log$ reduction in resolution. These tiles
+also measure  \mbox{$512\times512$} pixels. The program
+\filename{zcombine.py} then averages those images
+together groupwise to produce reduced z-resolution tiles. These are
+saved in
+\begin{quotation}
+  \literal{\var{root}/q1pyramid/A$a$B$b$/Z$z_1$/$z_2$/Y$y$/X$x$.jpg}
+\end{quotation}
+where $b$ represents the $^2\log$ reduction in z-resolution. 
+
+\paragraph*{16. Near-isotropic voxel chunks} The program
+\filename{chunkify.py} takes the images from step 15 and reorganizes
+them into \mbox{$32\times32\times32$}--voxel chunks for use by
+Neuroglancer. Those chunks are saved in
+\begin{quotation}
+  \literal{\var{root}/q1chunks/A$a$B$b$/Z$z$/Y$y$/X$x$.jpg}
+\end{quotation}
+(Since jpeg only supports 2D images, the z-levels are concatenated
+into the vertical direction of the output.)
+\end{document}
+
