@@ -5,9 +5,9 @@ import sys
 import os
 import numpy as np
 import rawimage
-import pyqplot as qp
+import qplot as qp
 import factory
-import swiftir
+import import spectralign.funcs as swiftir
 import cv2
 import config
 

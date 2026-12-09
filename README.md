@@ -9,6 +9,11 @@ data acquisition volume, determining their relative positions in
 space, and creating a unified 3D volume combining all the images.
 SBEMAlign includes the ability to (gently) warp images to obtain a better fit.
 
+This document outlines the alignment process. A better introduction to
+using the tools is a manuscript that is part of this repository:
+
+https://github.com/wagenadl/sbemalign/releases/latest/download/sbemalign.pdf
+
 Terminology
 -----------
 

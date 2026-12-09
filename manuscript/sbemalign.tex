@@ -10,7 +10,7 @@
 \usepackage{amsmath}
 \bibliographystyle{dw}
 %\bibliographystyle{plain}
-\usepackage[colorlinks,citecolor=black, linkcolor=black,urlcolor=black]{hyperref}
+\usepackage[colorlinks,citecolor=black,linkcolor=black,urlcolor=black]{hyperref}
 \usepackage[symbol]{footmisc}
 \usepackage{graphicx}
 \frenchspacing
@@ -42,6 +42,16 @@
 \def\panel#1#2#3#4{\lowbox{\lower#4\hbox{\bf #1}}\lowbox{\mbox{}\kern#3\includegraphics{#2}}}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{document}
+\begin{centering}
+  {\Large\bf SBEM Align}
+
+  {\bf Daniel A. Wagenaar\footnote{daw@caltech.edu}}
+
+  {California Institute of Technology, Division of Biology and
+    Biological Engineering}
+
+\end{centering}
+
 \section{Summary}
 We present a method for automatically aligning tiles from a large-scale
 3D image stack. Although initially conceived for serial blockface
@@ -51,12 +61,12 @@ imaging should be straightforward.
 
 Fundamentally, the method comprises these steps: (1) determine desired
 matching between overlapping subregions of adjacent tiles using
-SWIFT-IR [REF]; (2) rigidly place tiles in their optimal position within
+spectralign [https://github.com/wagenadl/spectralign]; (2) rigidly place tiles in their optimal position within
 subvolumes; (3) allow elastic distortion to improve local
 alignment; (4) interpolate placement results between subvolumes.
 
 We have used this method to align a 22 teravoxel volume of leech
-anatomy data [REF] running on a desktop PC with a 50-TB RAID array. An
+anatomy data (Ashaber et al., 2021) running on a desktop PC with a 50-TB RAID array. An
 important limitation of the method is that it may not work as well in
 the presence of extreme distortion, such as forms of serial-section
 electron microscopy where individual sections are heavily deformed.
@@ -542,7 +552,14 @@ y-resolution, at which scale there were four z-levels.
 %% \end{enumerate}
 %% This constitutes an initial positioning in model space of all the tiles in the
 %% data set.
-%%   
+%%
+
+\section*{References}
+
+Ashaber M, Tomina Y, Kassraian P, Bushong EA, Kristan WB,
+Ellisman MH, and Wagenaar DA, 2021. Anatomy and activity
+patterns in a multifunctional motor neuron and its surrounding
+circuits. \emph{Elife} {\bf 10}, e61881.
 
 \section*{Appendix: Programs and database tables}
 

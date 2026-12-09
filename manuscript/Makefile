@@ -1,4 +1,4 @@
-alignment.pdf: alignment.tex geometry.pdf flowchart.pdf
+sbemalign.pdf: sbemalign.tex geometry.pdf flowchart.pdf
 	pdflatex $<
 
 geometry.pdf: geometry.svg

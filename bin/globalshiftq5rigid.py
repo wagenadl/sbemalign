@@ -8,9 +8,9 @@ import sys
 import os
 import numpy as np
 import rawimage
-import pyqplot as qp
+import qplot as qp
 import factory
-import swiftir
+import spectralign.funcs as import swiftir
 import cv2
 
 monttbl = 'solveq5mont'
